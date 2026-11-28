@@ -11,7 +11,7 @@ With Node.js 24 or later, run these commands from this folder.
 
 Open the local address printed by Vite. Pink uses WASD and F. Green uses the arrow keys and slash. Keys accelerate the helicopter. Release to drift. The last horizontal input sets the firing direction.
 
-Hit your opponent or survive their crash to score. Island and arena edges are solid. A simultaneous knockout is a draw. First to ten wins. Select New match to reset.
+Hit your opponent or survive their crash to score. The island, side walls, and floor cause crashes. Helicopters can slide safely along the ceiling. A simultaneous knockout is a draw. First to ten wins. Select New match to reset.
 
 ## Develop
 
