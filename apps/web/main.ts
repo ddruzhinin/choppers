@@ -1,0 +1,30 @@
+import { readCommands, clearInput } from './keyboard.ts';
+import { HZ, newMatch, step } from '../../packages/game-core/duel.ts';
+import { draw } from './render.ts';
+
+const canvas = document.querySelector('canvas')!;
+const ctx = canvas.getContext('2d')!;
+const score = document.querySelector('output')!;
+let match = newMatch();
+let last = performance.now();
+let accumulated = 0;
+function resetClock() {
+  clearInput();
+  last = performance.now();
+  accumulated = 0;
+}
+window.addEventListener('blur', resetClock);
+document.addEventListener('visibilitychange', resetClock);
+document.querySelector('button')!.onclick = () => { match = newMatch(); resetClock(); };
+function frame(now: number) {
+  accumulated += Math.min(100, Math.max(0, now-last));
+  last = now;
+  while (accumulated >= 1000/HZ) {
+    step(match,readCommands());
+    accumulated -= 1000/HZ;
+  }
+  draw(ctx,match);
+  score.value = match.score.join(' – ');
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
