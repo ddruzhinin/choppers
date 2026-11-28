@@ -25,7 +25,7 @@ test('a shot scores once and the next round resets both players',()=>{
 });
 test('a double crash awards neither player a point',()=>{
   const m = newMatch();
-  m.players.forEach(p=>p.y=1);
+  m.players.forEach(p=>p.y=arena.height-radius);
   step(m,[idle,idle]);
   assert.deepEqual(m.score,[0,0]);
   assert.ok(m.delay>0);
@@ -46,10 +46,10 @@ test('an island crash ends a first-to-ten match',()=>{
   assert.deepEqual(m.explosions,[]);
   assert.equal(m.players[0].destroyed,true);
 });
-test('each arena border destroys the helicopter at its collision position',()=>{
+test('the side walls and floor destroy the helicopter at its collision position',()=>{
   for(const position of [
     {x:radius,y:100}, {x:arena.width-radius,y:100},
-    {x:100,y:radius}, {x:100,y:arena.height-radius}
+    {x:100,y:arena.height-radius}
   ]) {
     const m = newMatch();
     Object.assign(m.players[0],position);
@@ -58,4 +58,20 @@ test('each arena border destroys the helicopter at its collision position',()=>{
     assert.deepEqual(m.explosions,[{...position,age:0}]);
     assert.deepEqual(m.score,[0,1]);
   }
+});
+
+test('a helicopter can slide along the ceiling and fly away safely',()=>{
+  const m = newMatch(), p = m.players[0];
+  Object.assign(p,{y:radius+1,vx:2,vy:-3});
+  const x = p.x;
+  for(let i=0;i<3;i++) step(m,[{...idle,y:-1},idle]);
+  assert.equal(p.y,radius);
+  assert.equal(p.vy,0);
+  assert.ok(p.x>x);
+  assert.equal(p.destroyed,false);
+  assert.equal(m.delay,0);
+  assert.deepEqual(m.score,[0,0]);
+  assert.deepEqual(m.explosions,[]);
+  step(m,[{...idle,y:1},idle]);
+  assert.ok(p.y>radius);
 });

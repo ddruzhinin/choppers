@@ -15,7 +15,7 @@ export function newMatch() {
 export type Match = ReturnType<typeof newMatch>;
 function hitsTerrain(p: Point, r: number) {
   const { width, height, island } = arena;
-  if (p.x-r <= 0 || p.x+r >= width || p.y-r <= 0 || p.y+r >= height) return true;
+  if (p.x-r <= 0 || p.x+r >= width || p.y+r >= height) return true;
   const dx = p.x - Math.max(island.x, Math.min(p.x, island.x + island.w));
   const dy = p.y - Math.max(island.y, Math.min(p.y, island.y + island.h));
   return dx*dx + dy*dy <= r*r;
@@ -41,6 +41,10 @@ export function step(m: Match, commands: readonly [Command, Command]) {
     p.vy = velocity(p.vy, c.y);
     p.x += p.vx;
     p.y += p.vy;
+    if (p.y <= radius) {
+      p.y = radius;
+      p.vy = Math.max(0, p.vy);
+    }
     if (c.x) p.facing = Math.sign(c.x);
     lost[i] = hitsTerrain(p, radius);
     p.cooldown = Math.max(0, p.cooldown - 1);
@@ -53,7 +57,7 @@ export function step(m: Match, commands: readonly [Command, Command]) {
   if (Math.hypot(a.x-b.x,a.y-b.y) <= 2*radius) lost.fill(true);
   m.shots = m.shots.filter(s => {
     s.x += s.vx;
-    if (hitsTerrain(s, 1)) return false;
+    if (s.y <= 1 || hitsTerrain(s, 1)) return false;
     const target = m.players[1-s.owner];
     if (Math.hypot(target.x-s.x,target.y-s.y) > radius+1) return true;
     lost[1-s.owner] = true;
