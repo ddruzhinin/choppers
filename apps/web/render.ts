@@ -1,8 +1,26 @@
 import { arena, explosionTicks, type Match } from '../../packages/game-core/duel.ts';
 
-export function draw(ctx: CanvasRenderingContext2D, match: Match) {
-  ctx.fillStyle = '#244866';
+export function createClouds() {
+  const count = 4 + Math.floor(Math.random() * 3);
+  const spacing = arena.width / count;
+  return Array.from({ length: count }, (_, index) => ({
+    x: Math.round(spacing * (index + 0.5) + (Math.random() - 0.5) * 24),
+    y: 30 + Math.floor(Math.random() * 150),
+    scale: 2 + Math.floor(Math.random() * 3),
+  }));
+}
+
+export function draw(ctx: CanvasRenderingContext2D, match: Match, clouds: ReturnType<typeof createClouds>) {
+  ctx.fillStyle = '#639dcc';
   ctx.fillRect(0, 0, arena.width, arena.height);
+  for (const { x, y, scale } of clouds) {
+    ctx.fillStyle = '#98c1df';
+    ctx.fillRect(x - 12 * scale, y + 2 * scale, 24 * scale, 3 * scale);
+    ctx.fillStyle = '#b2d3e9';
+    ctx.fillRect(x - 13 * scale, y, 26 * scale, 2 * scale);
+    ctx.fillRect(x - 10 * scale, y - 3 * scale, 20 * scale, 3 * scale);
+    ctx.fillRect(x - 6 * scale, y - 6 * scale, 11 * scale, 3 * scale);
+  }
   const {x,y,w,h} = arena.island;
   ctx.fillStyle = '#aa794c';
   ctx.fillRect(x,y,w,h);
