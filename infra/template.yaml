@@ -32,15 +32,37 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref Rooms
+      FunctionName: !Sub '${AWS::StackName}-signalling'
+      Role: !GetAtt SignallingRole.Arn
+  SignallingLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-signalling'
+      RetentionInDays: 14
+  SignallingRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
       Policies:
-        - Version: '2012-10-17'
-          Statement:
-            - Effect: Allow
-              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
-              Resource: !GetAtt Rooms.Arn
-            - Effect: Allow
-              Action: execute-api:ManageConnections
-              Resource: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Socket}/live/POST/@connections/*'
+        - PolicyName: StackSignalling
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
+                Resource: !GetAtt Rooms.Arn
+              - Effect: Allow
+                Action: execute-api:ManageConnections
+                Resource: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Socket}/live/POST/@connections/*'
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt SignallingLogs.Arn
   Integration:
     Type: AWS::ApiGatewayV2::Integration
     Properties:
