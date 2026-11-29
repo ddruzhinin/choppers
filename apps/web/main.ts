@@ -1,13 +1,14 @@
 import { readCommands, clearInput } from './keyboard.ts';
 import { HZ, newMatch, step } from '../../packages/game-core/duel.ts';
 import { createTouchscreen, combineCommands } from './touchscreen.ts';
-import { draw } from './render.ts';
+import { createClouds, draw } from './render.ts';
 
 const canvas = document.querySelector('canvas')!;
 const touch = createTouchscreen(canvas);
 const ctx = canvas.getContext('2d')!;
 const score = document.querySelector('output')!;
 let match = newMatch();
+let clouds = createClouds();
 let last = performance.now();
 let accumulated = 0;
 function resetClock() {
@@ -18,7 +19,11 @@ function resetClock() {
 }
 window.addEventListener('blur', resetClock);
 document.addEventListener('visibilitychange', resetClock);
-document.querySelector('button')!.onclick = () => { match = newMatch(); resetClock(); };
+document.querySelector('button')!.onclick = () => {
+  match = newMatch();
+  clouds = createClouds();
+  resetClock();
+};
 function frame(now: number) {
   accumulated += Math.min(100, Math.max(0, now-last));
   last = now;
@@ -28,7 +33,7 @@ function frame(now: number) {
     step(match,commands);
     accumulated -= 1000/HZ;
   }
-  draw(ctx,match);
+  draw(ctx, match, clouds);
   score.value = match.score.join(' – ');
   requestAnimationFrame(frame);
 }
