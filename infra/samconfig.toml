@@ -1,0 +1,13 @@
+version = 0.1
+[choppers-dev.deploy.parameters]
+stack_name = "choppers-dev"
+region = "eu-west-2"
+resolve_s3 = true
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
+[choppers-prod.deploy.parameters]
+stack_name = "choppers-prod"
+region = "eu-west-2"
+resolve_s3 = true
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
