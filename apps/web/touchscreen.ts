@@ -3,10 +3,21 @@ import type { Command } from '../../packages/game-core/duel.ts';
 const swipeThreshold = 20;
 const tapDuration = 300;
 
-export function createTouchscreen(canvas: HTMLElement) {
+export function createTouchscreen(surface: HTMLElement, excluded: HTMLElement[] = []) {
   let gesture: { id: number, x: number, y: number, started: number, swiped: boolean } | undefined;
   let x = 0, y = 0, pendingShots = 0;
   const axis = (distance: number) => Math.abs(distance) >= swipeThreshold ? Math.sign(distance) : 0;
+
+  const isExcluded = (event: Event) => excluded.some(element => event.composedPath().includes(element));
+  // Safari may still handle double taps through Touch Events. Cancel their
+  // browser defaults explicitly while leaving native button activation intact.
+  for (const name of ['touchstart', 'touchmove', 'touchend'] as const) {
+    surface.addEventListener(name, event => {
+      if (!isExcluded(event)) event.preventDefault();
+    }, { passive: false });
+  }
+  surface.addEventListener('gesturestart', event => event.preventDefault());
+  surface.addEventListener('contextmenu', event => event.preventDefault());
 
   function update(event: PointerEvent) {
     if (!gesture || event.pointerId !== gesture.id) return;
@@ -18,24 +29,24 @@ export function createTouchscreen(canvas: HTMLElement) {
     const id = gesture?.id;
     gesture = undefined;
     x = y = 0;
-    if (id !== undefined && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+    if (id !== undefined && surface.hasPointerCapture(id)) surface.releasePointerCapture(id);
   }
-  canvas.addEventListener('pointerdown', event => {
-    if (event.pointerType !== 'touch' || gesture) return;
+  surface.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch' || gesture || isExcluded(event)) return;
     event.preventDefault();
     gesture = { id: event.pointerId, x: event.clientX, y: event.clientY,
       started: event.timeStamp, swiped: false };
-    canvas.setPointerCapture(event.pointerId);
+    surface.setPointerCapture(event.pointerId);
   });
-  canvas.addEventListener('pointermove', update);
-  canvas.addEventListener('pointerup', event => {
+  surface.addEventListener('pointermove', update);
+  surface.addEventListener('pointerup', event => {
     if (!gesture || event.pointerId !== gesture.id) return;
     update(event);
     if (!gesture.swiped && event.timeStamp - gesture.started <= tapDuration) pendingShots++;
     release();
   });
   for (const name of ['pointercancel', 'lostpointercapture'] as const) {
-    canvas.addEventListener(name, event => {
+    surface.addEventListener(name, event => {
       if (event.pointerId === gesture?.id) release();
     });
   }

@@ -107,3 +107,27 @@ test('keyboard and touch combine axes with clamping and either input can fire', 
   assert.deepEqual(combineCommands({ ...idle, fire: true }, idle), { ...idle, fire: true });
   assert.deepEqual(keyboard, { x: 1, y: -1, fire: false });
 });
+
+test('browser touch defaults, zoom gestures and context menus are suppressed', () => {
+  const surface = new EventTarget();
+  createTouchscreen(surface);
+  for (const type of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'contextmenu']) {
+    const event = new Event(type, { cancelable: true });
+    surface.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, true, type);
+  }
+});
+
+test('excluded buttons keep native taps and never start game gestures', () => {
+  const surface = new EventTarget();
+  const button = new EventTarget();
+  const touch = createTouchscreen(surface, [button]);
+  for (const type of ['pointerdown', 'touchstart', 'touchend']) {
+    const event = new Event(type, { cancelable: true });
+    Object.assign(event, { pointerType: 'touch', pointerId: 1, clientX: 0, clientY: 0 });
+    event.composedPath = () => [button, surface];
+    surface.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, false);
+  }
+  assert.deepEqual(touch.readCommand(), idle);
+});

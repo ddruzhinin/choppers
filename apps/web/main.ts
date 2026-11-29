@@ -4,7 +4,7 @@ import { createTouchscreen, combineCommands } from './touchscreen.ts';
 import { createClouds, draw } from './render.ts';
 
 const canvas = document.querySelector('canvas')!;
-const touch = createTouchscreen(canvas);
+const touch = createTouchscreen(document.body, [document.querySelector('button')!]);
 const ctx = canvas.getContext('2d')!;
 const score = document.querySelector('output')!;
 let match = newMatch();
