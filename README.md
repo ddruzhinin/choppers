@@ -55,9 +55,9 @@ npm ci
 npm ci --prefix infra/signalling
 sam validate --lint --template-file infra/template.yaml --region eu-west-2
 sam build --template-file infra/template.yaml
-sam deploy --config-file infra/samconfig.toml --config-env choppers-dev
+sam deploy --config-file "$PWD/infra/samconfig.toml" --config-env choppers-dev
 # After owner validation, deploy the independent production stack:
-sam deploy --config-file infra/samconfig.toml --config-env choppers-prod
+sam deploy --config-file "$PWD/infra/samconfig.toml" --config-env choppers-prod
 ```
 
 Both configurations use eu-west-2 and explicit stack names `choppers-dev` and
