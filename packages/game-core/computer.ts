@@ -4,6 +4,11 @@ const choices = [-1, 0, 1];
 const neutral = { x: 0, y: 0, fire: false };
 const commitTicks = 10;
 const brakingTicks = 28;
+const fullDifficultyScore = 8;
+
+function interpolate(start: number, end: number, progress: number) {
+  return start + (end - start) * progress;
+}
 
 function brake(speed: number) {
   return Math.abs(speed) < 0.16 ? 0 : -Math.sign(speed);
@@ -17,11 +22,12 @@ export function createComputerController() {
 
   return (match: Match): Command => {
     if (match.delay || match.winner >= 0) return neutral;
-    if (match.score[0] >= 8) return computerCommand(match);
+    const progress = Math.min(1, match.score[0] / fullDifficultyScore);
+    if (progress === 1) return computerCommand(match);
 
     if (round !== match.players) {
       round = match.players;
-      ticksUntilDecision = HZ * 1.5;
+      ticksUntilDecision = Math.round(interpolate(HZ * 1.5, 0, progress));
       movement = neutral;
     }
     if (ticksUntilDecision > 0) {
@@ -29,20 +35,22 @@ export function createComputerController() {
       return movement;
     }
 
-    const command = computerCommand(match, true);
+    const command = computerCommand(match, progress);
     movement = { x: command.x, y: command.y, fire: false };
-    ticksUntilDecision = HZ / 2 - 1;
+    ticksUntilDecision = Math.round(interpolate(HZ / 2, 1, progress)) - 1;
     return command;
   };
 }
 
-export function computerCommand(match: Match, opening = false): Command {
+export function computerCommand(match: Match, progress = 1): Command {
   if (match.delay || match.winner >= 0) return neutral;
 
   const [human, computer] = match.players;
-  const opponent = opening ? { ...human, vx: 0, vy: 0 } : { ...human };
-  const thrust = opening ? 0.2 : 1;
-  const decisionTicks = opening ? HZ / 2 : commitTicks;
+  const opponent = { ...human, vx: human.vx * progress, vy: human.vy * progress };
+  const thrust = interpolate(0.2, 1, progress);
+  const decisionTicks = Math.round(interpolate(HZ / 2, commitTicks, progress));
+  const aimTolerance = interpolate(radius * 2, radius - 2, progress);
+  const dodgeWeight = interpolate(30, 500, progress);
   const forecast = [{ ...opponent }];
   let incoming = match.shots.filter(shot => shot.owner === 0);
   const shotForecast = [incoming];
@@ -86,7 +94,7 @@ export function computerCommand(match: Match, opening = false): Command {
       const command = { x: x * thrust, y: y * thrust, fire: false };
       const path = { ...computer };
       move(path, command);
-      command.fire = computer.cooldown <= 1 && canHit(path, forecast, opening ? radius * 2 : radius - 2);
+      command.fire = computer.cooldown <= 1 && canHit(path, forecast, aimTolerance);
       let score = command.fire ? 22 : 0;
       for (let tick = 1; tick <= horizon; tick++) {
         if (tick > 1) {
@@ -99,7 +107,7 @@ export function computerCommand(match: Match, opening = false): Command {
         }
         for (const shot of shotForecast[tick]) {
           if (Math.hypot(path.x - shot.x, path.y - shot.y) <= radius + 5) {
-            score -= (opening ? 30 : 500) / tick;
+            score -= dodgeWeight / tick;
           }
         }
       }

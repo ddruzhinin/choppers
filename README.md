@@ -9,7 +9,7 @@ With Node.js 24 or later, run these commands from this folder.
     npm install
     npm run dev
 
-Open the local address printed by Vite. Select **Play against computer** to fly Pink on the left or **Start multiplayer game** to invite a friend. Use the arrow keys to fly and Spacebar to fire, or swipe to fly and tap to fire on a touchscreen. The computer moves slower, reacts later, and aims less precisely until you score eight points. Keys accelerate the helicopter. Release to drift. The last horizontal input sets the firing direction.
+Open the local address printed by Vite. Select **Play against computer** to fly Pink on the left or **Start multiplayer game** to invite a friend. Use the arrow keys to fly and Spacebar to fire, or swipe to fly and tap to fire on a touchscreen. The computer starts slow and gets faster, reacts sooner, and aims more precisely with each point you score, reaching full difficulty at eight. Keys accelerate the helicopter. Release to drift. The last horizontal input sets the firing direction.
 
 Hit your opponent or survive their crash to score. The island, side walls, and floor cause crashes. Helicopters can slide safely along the ceiling. A simultaneous knockout is a draw. First to ten wins. Select Back to menu to leave the match.
 
