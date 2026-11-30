@@ -2,6 +2,7 @@ export const HZ = 60;
 export const explosionTicks = 45;
 export const arena = { width: 800, height: 450, island: { x: 310, y: 205, w: 180, h: 44 } };
 export const radius = 12;
+export const shotSpeed = 8;
 export const flight = { acceleration: 0.16, drag: 0.98, maxSpeed: 4 };
 export type Command = { x: number, y: number, fire: boolean };
 type Point = { x: number, y: number };
@@ -13,7 +14,7 @@ export function newMatch() {
   return { players: pair(), shots: [] as Shot[], explosions: [] as Explosion[], score: [0, 0], delay: 0, winner: -1, message: '' };
 }
 export type Match = ReturnType<typeof newMatch>;
-function hitsTerrain(p: Point, r: number) {
+export function hitsTerrain(p: Point, r: number) {
   const { width, height, island } = arena;
   if (p.x-r <= 0 || p.x+r >= width || p.y+r >= height) return true;
   const dx = p.x - Math.max(island.x, Math.min(p.x, island.x + island.w));
@@ -23,6 +24,17 @@ function hitsTerrain(p: Point, r: number) {
 function velocity(v: number, input: number) {
   const next = (v + input * flight.acceleration) * flight.drag;
   return Math.max(-flight.maxSpeed, Math.min(flight.maxSpeed, next));
+}
+export function move(p: Match["players"][number], c: Pick<Command, "x" | "y">) {
+  p.vx = velocity(p.vx, c.x);
+  p.vy = velocity(p.vy, c.y);
+  p.x += p.vx;
+  p.y += p.vy;
+  if (p.y <= radius) {
+    p.y = radius;
+    p.vy = Math.max(0, p.vy);
+  }
+  if (c.x) p.facing = Math.sign(c.x);
 }
 export function step(m: Match, commands: readonly [Command, Command]) {
   m.explosions = m.explosions.filter(e => ++e.age < explosionTicks);
@@ -37,19 +49,11 @@ export function step(m: Match, commands: readonly [Command, Command]) {
   const lost = [false, false];
   for (const [i, p] of m.players.entries()) {
     const c = commands[i];
-    p.vx = velocity(p.vx, c.x);
-    p.vy = velocity(p.vy, c.y);
-    p.x += p.vx;
-    p.y += p.vy;
-    if (p.y <= radius) {
-      p.y = radius;
-      p.vy = Math.max(0, p.vy);
-    }
-    if (c.x) p.facing = Math.sign(c.x);
+    move(p, c);
     lost[i] = hitsTerrain(p, radius);
     p.cooldown = Math.max(0, p.cooldown - 1);
     if (c.fire && !p.cooldown) {
-      m.shots.push({ owner: i, x: p.x, y: p.y, vx: p.facing * 8 });
+      m.shots.push({ owner: i, x: p.x, y: p.y, vx: p.facing * shotSpeed });
       p.cooldown = 15;
     }
   }
