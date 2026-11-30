@@ -1,3 +1,4 @@
+import { computerCommand } from '../../packages/game-core/computer.ts';
 import { connectOnline } from './multiplayer.ts';
 import { readCommands, clearInput } from './keyboard.ts';
 import { HZ, newMatch, step } from '../../packages/game-core/duel.ts';
@@ -9,6 +10,19 @@ const touch = createTouchscreen(document.body, Array.from(document.querySelector
 const ctx = canvas.getContext('2d')!;
 const score = document.querySelector('output')!;
 const env = (import.meta as unknown as { env: Record<string, string> }).env;
+declare const __GAME_VERSION__: string;
+const version = document.querySelector<HTMLElement>('#version')!;
+version.textContent = __GAME_VERSION__;
+const rightControls = document.querySelector<HTMLElement>('#right-controls')!;
+const computerControls = document.querySelector<HTMLElement>('#computer-controls')!;
+let mode: 'menu' | 'local' | 'computer' | 'online' = 'menu';
+function setMode(next: typeof mode) {
+  mode = next;
+  rightControls.hidden = mode === 'computer';
+  computerControls.hidden = mode !== 'computer';
+  if (mode === 'local' || mode === 'computer') version.hidden = true;
+}
+
 const status = document.querySelector<HTMLElement>('#status')!;
 const start = document.querySelector<HTMLButtonElement>('#online')!;
 const copy = document.querySelector<HTMLButtonElement>('#copy')!;
@@ -18,7 +32,13 @@ let host = true;
 let gameId = '';
 let match = newMatch();
 function begin(id: string, isHost: boolean) {
-  online?.close(); resetClock(); match = newMatch(); host = isHost; gameId = id;
+  online?.close();
+  online = undefined;
+  setMode('online');
+  resetClock();
+  match = newMatch();
+  host = isHost;
+  gameId = id;
   status.textContent = 'Connecting… Arena paused until both game tabs are ready.';
   copy.hidden = !host; retry.hidden = false;
   online = connectOnline({ url: env.VITE_SIGNAL_URL, id, host,
@@ -51,23 +71,39 @@ function resetClock() {
 window.addEventListener('blur', resetClock);
 window.addEventListener('focus', resetClock);
 document.addEventListener('visibilitychange', resetClock);
-document.querySelector<HTMLButtonElement>('#restart')!.onclick = () => {
-  online?.close(); online = undefined; history.replaceState(null, '', location.pathname + location.search);
-  copy.hidden = retry.hidden = true; status.textContent = 'Local play';
+function startOffline(next: 'local' | 'computer') {
+  online?.close();
+  online = undefined;
+  history.replaceState(null, '', location.pathname + location.search);
+  copy.hidden = retry.hidden = true;
+  setMode(next);
+  status.textContent = next === 'computer' ? 'You are Pink · Green is the computer' : 'Local play';
   match = newMatch();
   clouds = createClouds();
   resetClock();
-};
+}
+document.querySelector<HTMLButtonElement>('#restart')!.onclick = () => startOffline('local');
+document.querySelector<HTMLButtonElement>('#computer')!.onclick = () => startOffline('computer');
+
 function frame(now: number) {
   accumulated += Math.min(100, Math.max(0, now-last));
   last = now;
   while (accumulated >= 1000/HZ) {
-    const commands = readCommands();
-    commands[1] = combineCommands(commands[1], touch.readCommand());
-    if (!online) step(match,commands);
-    else {
-      const own = combineCommands(combineCommands(commands[0], commands[1]), { x: 0, y: 0, fire: false });
-      if (host && online.running) { step(match, [own, online.remote.read()]); online.snapshot(match); }
+    const [left, right] = readCommands();
+    const touchscreen = touch.readCommand();
+    if (mode === 'local') {
+      step(match, [left, combineCommands(right, touchscreen)]);
+    } else if (mode === 'computer') {
+      step(match, [combineCommands(left, touchscreen), computerCommand(match)]);
+    } else if (online) {
+      const own = combineCommands(combineCommands(left, right), touchscreen);
+      if (online.running) {
+        version.hidden = true;
+        if (host) {
+          step(match, [own, online.remote.read()]);
+          online.snapshot(match);
+        }
+      }
       if (!host) online.input(online.running ? own : { x: 0, y: 0, fire: false });
     }
     accumulated -= 1000/HZ;
