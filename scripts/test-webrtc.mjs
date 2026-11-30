@@ -54,7 +54,7 @@ try {
   await host.waitForFunction(() => window.snapshots.length > 3);
   await guest.keyboard.down('ArrowLeft'); await guest.waitForTimeout(150); await guest.keyboard.up('ArrowLeft');
   await host.waitForFunction(() => window.snapshots.some(m => m.players[1].x < 645));
-  await guest.keyboard.press('Slash');
+  await guest.keyboard.press('Space');
   await host.waitForFunction(() => window.snapshots.some(m => m.shots.some(s => s.owner === 1)));
   await guest.keyboard.down('ArrowDown');
   await host.waitForFunction(() => window.snapshots.at(-1).score[0] > 0);
@@ -71,7 +71,7 @@ try {
   silentGuest.send(JSON.stringify({ action: 'join', game: new URL(failed.url()).hash.slice(6) }));
   await failed.waitForFunction(() => document.querySelector('#status').textContent.includes('Failed to connect'), null, { timeout: 35000 });
   silentGuest.close();
-  await failed.click('#restart'); assert.equal(await failed.locator('#status').textContent(), 'Local play');
+  await failed.click('#restart'); assert.equal(await failed.locator('#status').textContent(), 'Choose a game mode');
   console.log('PASS real WebRTC: readiness pause/resume, guest movement/fire, same score, full invite, departure, timeout and exit (two isolated Chromium contexts, local signalling).');
 } finally {
   await browser?.close(); vite.kill(); for (const client of clients.values()) client.terminate(); await new Promise(resolve => wss.close(resolve));

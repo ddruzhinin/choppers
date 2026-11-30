@@ -1,6 +1,6 @@
 # Chopper Duel
 
-An arcade helicopter duel with computer, shared-keyboard, and invite-link modes. Open this folder in Codex to work on the project.
+An arcade helicopter duel with computer and invite-link multiplayer modes. Open this folder in Codex to work on the project.
 
 ## Run locally
 
@@ -9,9 +9,9 @@ With Node.js 24 or later, run these commands from this folder.
     npm install
     npm run dev
 
-Open the local address printed by Vite. Select **Play against computer** to fly Pink on the left with WASD and F or with swipe and tap. Select **Local / New match** for shared-keyboard play, where Green uses the arrow keys and slash. Keys accelerate the helicopter. Release to drift. The last horizontal input sets the firing direction.
+Open the local address printed by Vite. Select **Play against computer** to fly Pink on the left or **Start multiplayer game** to invite a friend. Use the arrow keys to fly and Spacebar to fire, or swipe to fly and tap to fire on a touchscreen. The computer moves slower, reacts later, and aims less precisely until you score eight points. Keys accelerate the helicopter. Release to drift. The last horizontal input sets the firing direction.
 
-Hit your opponent or survive their crash to score. The island, side walls, and floor cause crashes. Helicopters can slide safely along the ceiling. A simultaneous knockout is a draw. First to ten wins. Select New match to reset.
+Hit your opponent or survive their crash to score. The island, side walls, and floor cause crashes. Helicopters can slide safely along the ceiling. A simultaneous knockout is a draw. First to ten wins. Select Back to menu to leave the match.
 
 ## Develop
 
@@ -24,10 +24,10 @@ The startup screen shows the package version and the build’s PR number. The bu
 ## Invite-link multiplayer
 
 Pink hosts the authoritative 60 Hz model; Green sends controls over an ordered,
-reliable WebRTC data channel. Both players can use either keyboard layout or
+reliable WebRTC data channel. Both players can use the arrow keys and Spacebar or
 swipe/tap. Only the host calculates hits and scores. Online matches pause until
 both tabs have focus and are visible; returning from a messenger resumes play.
-Local / New match leaves online play. Host Retry makes a **new** invite; share it
+Back to menu leaves online play. Host Retry makes a **new** invite; share it
 again. Guests can retry their invite, but a claimed or departed room needs a new
 host invite. There are no accounts or reconnect seat recovery in v1.
 
@@ -117,5 +117,5 @@ perform this short owner test against the deployed dev stack:
 3. Open the same invite in a third browser: it must show full. Close a peer and
    verify departure; retry with a new host invite. Test an expired room too.
 4. Block direct UDP or use an incompatible network: verify setup failure after
-   30 seconds, Retry, and Local / New match. Repeat with production configuration
+   30 seconds, Retry, and Back to menu. Repeat with production configuration
    only after the owner deploys and approves it.

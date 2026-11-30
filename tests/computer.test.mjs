@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { computerCommand } from '../packages/game-core/computer.ts';
-import { newMatch, step } from '../packages/game-core/duel.ts';
+import { computerCommand, createComputerController } from '../packages/game-core/computer.ts';
+import { HZ, newMatch, step } from '../packages/game-core/duel.ts';
 
 const idle = { x: 0, y: 0, fire: false };
 
@@ -44,4 +44,36 @@ test('computer recovers from drift towards terrain and navigates out from below 
     playRound(match);
     assert.deepEqual(match.score, [0, 1]);
   }
+});
+
+test('the human can score eight opening points with ordinary shots', () => {
+  const match = newMatch();
+  const command = createComputerController();
+  for (let point = 1; point <= 8; point++) {
+    for (let tick = 0; tick < HZ * 1.5 && !match.delay; tick++) {
+      step(match, [{ ...idle, fire: true }, command(match)]);
+    }
+    assert.deepEqual(match.score, [point, 0]);
+    while (match.delay) step(match, [idle, command(match)]);
+  }
+  assert.equal(command(match).fire, true);
+});
+
+test('the opening computer waits before reacting, uses less thrust and can misjudge a shot', () => {
+  const match = newMatch();
+  const command = createComputerController();
+  match.players[0].y -= 18;
+  for (let tick = 0; tick < HZ * 1.5; tick++) {
+    assert.deepEqual(command(match), idle);
+  }
+
+  assert.equal(computerCommand(match).fire, false);
+  const first = command(match);
+  assert.equal(first.fire, true);
+  assert.ok(Math.abs(first.x) <= 0.2 && Math.abs(first.y) <= 0.2);
+  match.players[0].y += 100;
+  for (let tick = 1; tick < HZ / 2; tick++) {
+    assert.deepEqual(command(match), { ...first, fire: false });
+  }
+  assert.equal(command(match).fire, false);
 });
